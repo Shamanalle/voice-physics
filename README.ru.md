@@ -341,6 +341,8 @@
 | `place_tuning` | true / false | true | Измерение, биом и глубина чуть подстраивают эхо и воздух |
 | `music_physics` | true / false | true | Пластинки, проигрыватели, нотные блоки, козьи рога и звуки AudioPlayer получают стены, эхо, воду, погоду и кривую громкости; `false` оставляет их без изменений |
 | `over_sound_physics` | true / false | false | При установленном Sound Physics Remastered: голосам стены, эхо и воду даёт этот аддон, а не он |
+| `hear_self` | true / false | false | Слышать эхо своего голоса от окружающего пространства, но не сам голос. Нужны наушники. С Sound Physics Remastered нужно включить собственные эффекты аддона |
+| `hear_self_volume` | 0 – 1.5 | 0.5 | Насколько громко звучит эхо вашего голоса |
 | `doppler_mod` | `mod` / `ours` / `both` | `mod` | При установленном моде Doppler: чей эффект Доплера получают голоса |
 | `hud_mode` | `off` / `talking` / `always` | `talking` | Когда показывать HUD |
 | `hud_corner` | `top_left` / `top_right` / `bottom_left` / `bottom_right` | `top_right` | Угол для HUD |

@@ -52,6 +52,41 @@ public class DistanceConfigTest {
     }
 
     @Test
+    @DisplayName("Hear yourself: off by default, saved and kept in range, kept by the interface copy, not by profiles")
+    void hearSelf() throws IOException {
+        Path file = dir.resolve("self.properties");
+        DistanceConfig a = new DistanceConfig(file);
+        a.load();
+        assertFalse(a.isHearSelf());
+        assertEquals(SelfVoice.DEFAULT_VOLUME, a.getHearSelfVolume());
+        assertTrue(Files.readString(file).contains("hear_self=false"));
+        a.setHearSelf(true);
+        a.setHearSelfVolume(1.2);
+        a.save();
+        DistanceConfig b = new DistanceConfig(file);
+        b.load();
+        assertTrue(b.isHearSelf());
+        assertEquals(1.2, b.getHearSelfVolume(), 1e-9);
+
+        a.setHearSelfVolume(9.0);
+        assertEquals(SelfVoice.VOLUME_MAX, a.getHearSelfVolume(), "kept in range");
+        a.setHearSelfVolume(-1.0);
+        assertEquals(SelfVoice.VOLUME_MIN, a.getHearSelfVolume(), "kept in range");
+
+        DistanceConfig restored = new DistanceConfig(dir.resolve("other-self.properties"));
+        restored.copyInterfaceFrom(b);
+        assertTrue(restored.isHearSelf(), "cancel on the settings screen restores it");
+        assertEquals(1.2, restored.getHearSelfVolume(), 1e-9);
+        DistanceConfig profile = new DistanceConfig(dir.resolve("profile-self.properties"));
+        profile.copyFrom(b);
+        assertFalse(profile.isHearSelf(), "a server profile never carries it");
+        java.util.Properties props = new java.util.Properties();
+        b.writeTo(props, "profile.");
+        assertFalse(props.containsKey("profile.hear_self"));
+        assertFalse(props.containsKey("profile.hear_self_volume"));
+    }
+
+    @Test
     @DisplayName("Save and load round-trips every value")
     void roundTrip() {
         Path file = dir.resolve("vc.properties");

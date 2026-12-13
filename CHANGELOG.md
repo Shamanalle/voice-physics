@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 *Все заметные изменения проекта описываются в этом файле. Каждая версия описана сначала на английском, затем на русском.*
 
+## [Unreleased]
+
+### English
+
+#### Added
+- **Hear yourself.** Turn it on in the *Effects* tab under *Your own voice* to hear your voice echo back from the place you stand in. You never hear your voice directly, so in the open there is silence. Only you hear it, and it works on this computer only. Use headphones. With Sound Physics Remastered it needs the addon’s own effects switched on.
+
+### Русский
+
+#### Добавлено
+- **Слышать себя.** Включается на вкладке «Эффекты» в разделе «Ваш голос»: вы слышите, как ваш голос отражается от окружающего пространства. Сам голос вы не слышите, поэтому на открытом месте будет тишина. Слышите только вы, настройка действует только на этом компьютере. Нужны наушники. С Sound Physics Remastered нужно включить собственные эффекты аддона.
+
 ## [2.12.7] - 2026-11-27
 
 ### English

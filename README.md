@@ -342,6 +342,8 @@ Everything here can also be set in game. Every key in the files has a comment in
 | `place_tuning` | true / false | true | The dimension, biome and depth tune echo and air a little |
 | `music_physics` | true / false | true | Music discs, jukeboxes, note blocks, goat horns and AudioPlayer sounds get walls, echo, water, weather and the distance curve; `false` leaves them untouched |
 | `over_sound_physics` | true / false | false | With Sound Physics Remastered installed: voices get this addon's walls, echo and water instead of its |
+| `hear_self` | true / false | false | Hear the echo of your own voice from the place you stand in, never the voice itself. Use headphones. With Sound Physics Remastered it needs the addon’s own effects switched on |
+| `hear_self_volume` | 0 – 1.5 | 0.5 | How loud the echo of your own voice is |
 | `doppler_mod` | `mod` / `ours` / `both` | `mod` | With the Doppler mod installed: whose Doppler effect voices get |
 | `hud_mode` | `off` / `talking` / `always` | `talking` | When the HUD is shown |
 | `hud_corner` | `top_left` / `top_right` / `bottom_left` / `bottom_right` | `top_right` | HUD corner |

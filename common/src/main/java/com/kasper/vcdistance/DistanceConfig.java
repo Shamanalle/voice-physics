@@ -116,6 +116,8 @@ public final class DistanceConfig {
     private volatile boolean hudMarkers;
     private volatile boolean colorblind;
     private volatile boolean overSoundPhysics;
+    private volatile boolean hearSelf;
+    private volatile double hearSelfVolume = SelfVoice.DEFAULT_VOLUME;
     private volatile DopplerMod dopplerMod = DopplerMod.MOD;
     /** The preset last picked ("" = own values) and the voice range it was fitted to. */
     private volatile String presetId = "";
@@ -510,6 +512,29 @@ public final class DistanceConfig {
     }
 
     /**
+     * Hear your own voice while you talk, with the room's echo on it. A choice of this computer, never
+     * part of a server profile. Off by default: without headphones the speakers feed back into the microphone.
+     */
+    public boolean isHearSelf() {
+        return hearSelf;
+    }
+
+    public void setHearSelf(boolean on) {
+        hearSelf = on;
+        changed();
+    }
+
+    /** How loud you hear yourself, {@link SelfVoice#VOLUME_MIN} - {@link SelfVoice#VOLUME_MAX} (1 = as sent). */
+    public double getHearSelfVolume() {
+        return hearSelfVolume;
+    }
+
+    public void setHearSelfVolume(double value) {
+        hearSelfVolume = clamp(value, SelfVoice.VOLUME_MIN, SelfVoice.VOLUME_MAX);
+        changed();
+    }
+
+    /**
      * With the Doppler mod installed: whose Doppler effect voices get. A choice of this computer,
      * never part of a server profile.
      */
@@ -584,6 +609,8 @@ public final class DistanceConfig {
         hudMarkers = other.hudMarkers;
         colorblind = other.colorblind;
         overSoundPhysics = other.overSoundPhysics;
+        hearSelf = other.hearSelf;
+        hearSelfVolume = other.hearSelfVolume;
         dopplerMod = other.dopplerMod;
         changed();
     }
@@ -891,6 +918,9 @@ public final class DistanceConfig {
         hudMarkers = parseBoolean(props, "hud_markers", false);
         colorblind = parseBoolean(props, "colorblind", false);
         overSoundPhysics = parseBoolean(props, "over_sound_physics", false);
+        hearSelf = parseBoolean(props, "hear_self", false);
+        hearSelfVolume = clamp(parseDouble(props, "hear_self_volume", SelfVoice.DEFAULT_VOLUME),
+                SelfVoice.VOLUME_MIN, SelfVoice.VOLUME_MAX);
         dopplerMod = DopplerMod.fromId(props.getProperty("doppler_mod"), DopplerMod.MOD);
         presetId = props.getProperty("preset", "").trim().toLowerCase(java.util.Locale.ROOT);
         presetRange = clamp(parseDouble(props, "preset_range", 0.0), 0.0, 10000.0);
@@ -963,6 +993,14 @@ public final class DistanceConfig {
                         "Если установлен Sound Physics Remastered, всё равно использовать стены, эхо и воду Voice Physics для голосов;",
                         "его эффекты снимаются с голосов, а звуки мира он обрабатывает как раньше. По умолчанию false (голоса обрабатывает он).")
                 .value("over_sound_physics", overSoundPhysics)
+                .comment("Hear your own voice while you talk, with the echo of the place you stand in. Use headphones: on speakers the",
+                        "microphone picks the sound up again. Default false.",
+                        "Слышать собственный голос, когда вы говорите, вместе с эхом места, где вы стоите. Нужны наушники: на колонках",
+                        "микрофон снова ловит звук. По умолчанию false.")
+                .value("hear_self", hearSelf)
+                .comment("How loud you hear yourself, 0 - 1.5 (1 = as loud as it is sent). Default 0.5.",
+                        "Насколько громко вы слышите себя, 0 - 1.5 (1 = как отправляется). По умолчанию 0.5.")
+                .value("hear_self_volume", hearSelfVolume)
                 .comment("With the Doppler mod installed, whose Doppler effect voices get: ours, mod (default), both.",
                         "\"ours\" takes the mod's effect off voices (it keeps the world's sounds), \"mod\" turns ours off.",
                         "Если установлен мод Doppler, чей эффект Доплера у голосов: ours (наш), mod (мода, по умолчанию), both (оба).",
