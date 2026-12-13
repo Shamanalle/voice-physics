@@ -25,6 +25,7 @@ import com.kasper.vcdistance.OcclusionModel;
 import com.kasper.vcdistance.Preset;
 import com.kasper.vcdistance.ProfileCode;
 import com.kasper.vcdistance.RoomEstimate;
+import com.kasper.vcdistance.SelfVoice;
 import com.kasper.vcdistance.SoundBlend;
 import com.kasper.vcdistance.SpeakerRegistry;
 import com.kasper.vcdistance.VoiceState;
@@ -1047,6 +1048,10 @@ public abstract class SettingsScreen extends com.kasper.vcdistance.compat.BaseSc
             }).bounds(left, y, w, 20).tooltip(tip("effects.doppler.mod.tooltip")).build());
             y += ROW;
         }
+        // Hearing yourself: this computer's choice, never locked by the server
+        y = heading("effects.section.self", y);
+        addHearSelf(left, y, colW);
+        y += ROW;
 
         statusY = y + 2;
         if (hasStatusBanner()) {
@@ -1055,6 +1060,23 @@ public abstract class SettingsScreen extends com.kasper.vcdistance.compat.BaseSc
         panelTop = statusY + (hasStatusBanner() ? 30 : 0);
         panelBottom = stretch(panelTop, 140);
         contentEnd = panelBottom;
+    }
+
+    /** Hear yourself: a switch and the volume, the way the effects have them, but never locked by the server. */
+    private void addHearSelf(int x, int y, int w) {
+        RangeSlider slider = new RangeSlider(x + 22, y, w - 22, 20, SelfVoice.VOLUME_MIN, SelfVoice.VOLUME_MAX, 0.05,
+                config::getHearSelfVolume, config::setHearSelfVolume,
+                v -> tr("effects.self", config.isHearSelf() ? Txt.literal(pct(v)) : tr("off")));
+        slider.active = config.isHearSelf();
+        Tip.set(slider, Tip.create(Txt.empty().append(tr("effects.self.tooltip")).append(Txt.literal("\n\n"))
+                .append(tr("effects.self.volume.tooltip"))));
+        content(Btn.builder(check(config.isHearSelf()), b -> {
+            config.setHearSelf(!config.isHearSelf());
+            b.setMessage(check(config.isHearSelf()));
+            slider.active = config.isHearSelf();
+            slider.sync();
+        }).bounds(x, y, 20, 20).tooltip(tip("effects.self.tooltip")).build());
+        content(slider);
     }
 
     private Component dopplerModLabel() {
