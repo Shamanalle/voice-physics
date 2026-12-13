@@ -8,7 +8,7 @@ import de.maxhenkel.voicechat.api.VoicechatClientApi;
 import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
-import de.maxhenkel.voicechat.api.audiochannel.ClientLocationalAudioChannel;
+import de.maxhenkel.voicechat.api.audiochannel.ClientStaticAudioChannel;
 import de.maxhenkel.voicechat.api.events.ClientEvent;
 import de.maxhenkel.voicechat.api.events.ClientReceiveSoundEvent;
 import de.maxhenkel.voicechat.api.events.ClientSoundEvent;
@@ -95,10 +95,11 @@ public class AudioDistancePlugin implements VoicechatPlugin {
     /** How long after the last microphone frame you still count as talking. */
     private static final long SELF_TALK_HOLD_NANOS = TimeUnit.MILLISECONDS.toNanos(400);
     private static volatile boolean serverSettingsLoaded;
-    /** Your own voice, made from the microphone for you to hear (client). Used only while holding {@link #SELF_LOCK}. */
-    private static final SelfVoice SELF_VOICE = new SelfVoice();
+    /** Your own voice, made from the microphone for you to hear (client); lazily created under {@link #SELF_LOCK}. */
     private static final Object SELF_LOCK = new Object();
-    private static volatile ClientLocationalAudioChannel selfChannel;
+    private static SelfVoice selfVoice;
+    private static ClientStaticAudioChannel selfChannel;
+    private static volatile boolean selfTailActive;
     /** When the next frame of your own voice is due (the microphone's, or the echo's tail); guarded by {@link #SELF_LOCK}. */
     private static long selfNextFrameNanos;
     /** How late the microphone may be before the echo's tail takes over. */
@@ -381,7 +382,7 @@ public class AudioDistancePlugin implements VoicechatPlugin {
     private static void onClientConnection(ClientVoicechatConnectionEvent event) {
         captureClientApi(event);
         synchronized (SELF_LOCK) {
-            endOwnVoice();
+            endOwnVoice(false);
             selfChannel = null;
         }
     }
@@ -396,16 +397,15 @@ public class AudioDistancePlugin implements VoicechatPlugin {
     }
 
     /**
-     * Hear yourself: plays the echo of your own voice back to you. {@link SelfVoice} makes it from the
-     * microphone frame; {@link #placeOwnVoice} then puts it inside your head with no
-     * distance, and the addon's other handlers leave this channel alone. When the frames stop, the echo's
-     * tail goes on by {@link #playOwnTail}.
+     * Hear yourself: plays the echo of your own voice back to you on a static client channel (so there
+     * is no 3D distance, walls, or SPR raytracing). {@link SelfVoice} makes it from a copy of the
+     * microphone frame; when the frames stop, the echo's tail goes on by {@link #playOwnTail}.
      */
     private static void playOwnVoice(ClientSoundEvent event, DistanceConfig c) {
-        if (!hearingSelf(c)) {
-            synchronized (SELF_LOCK) {
-                if (SELF_VOICE.hasTail()) {
-                    endOwnVoice(); // switched off while the echo was still running
+        if (!hearingSelf()) {
+            if (selfTailActive) {
+                synchronized (SELF_LOCK) {
+                    endOwnVoice(true); // switched off while the echo was still running
                 }
             }
             return;
@@ -415,17 +415,25 @@ public class AudioDistancePlugin implements VoicechatPlugin {
             if (mic == null || mic.length == 0) {
                 return;
             }
-            ClientLocationalAudioChannel channel = ownChannel(event.getVoicechat());
-            if (channel == null) {
-                return;
-            }
             SelfVoice.Surroundings around = ownSurroundings(c);
             synchronized (SELF_LOCK) {
-                short[] heard = SELF_VOICE.process(mic, c.getHearSelfVolume(), event.isWhispering(), around);
-                selfNextFrameNanos = System.nanoTime() + SelfVoice.FRAME_NANOS;
-                if (heard != null) {
-                    channel.play(heard);
+                if (selfVoice == null) {
+                    selfVoice = new SelfVoice();
                 }
+                short[] heard = selfVoice.process(mic, CONFIG.getHearSelfVolume(), event.isWhispering(), around);
+                if (heard == null) {
+                    if (selfTailActive) {
+                        endOwnVoice(true);
+                    }
+                    return;
+                }
+                ClientStaticAudioChannel channel = ownChannel(event.getVoicechat());
+                if (channel == null) {
+                    endOwnVoice(false);
+                    return;
+                }
+                selfNextFrameNanos = System.nanoTime() + SelfVoice.FRAME_NANOS;
+                channel.play(heard);
                 startOwnTail();
             }
         } catch (Throwable t) {
@@ -433,26 +441,16 @@ public class AudioDistancePlugin implements VoicechatPlugin {
         }
     }
 
-    private static boolean hearingSelf(DistanceConfig c) {
-        return c.isHearSelf() && c.getHearSelfVolume() > 0.0;
+    private static boolean hearingSelf() {
+        return CONFIG.isHearSelf() && CONFIG.getHearSelfVolume() > 0.0;
     }
 
-    /** The channel your own voice plays on, made once per connection and kept where you stand. */
-    private static ClientLocationalAudioChannel ownChannel(VoicechatClientApi api) {
-        ClientLocationalAudioChannel channel = selfChannel;
-        if (channel == null) {
-            channel = api.createLocationalAudioChannel(SelfVoice.CHANNEL_ID, api.createPosition(0.0, 0.0, 0.0));
-            selfChannel = channel;
-            if (channel == null) {
-                return null;
-            }
+    /** The static channel your own voice plays on, made once per connection. Holds {@link #SELF_LOCK}. */
+    private static ClientStaticAudioChannel ownChannel(VoicechatClientApi api) {
+        if (selfChannel == null && api != null) {
+            selfChannel = api.createStaticAudioChannel(SelfVoice.CHANNEL_ID);
         }
-        // Where you are, so Sound Physics Remastered (which also sees this channel) finds no wall in between
-        double[] head = ENVIRONMENT.position();
-        if (!Double.isNaN(head[0]) && !Double.isNaN(head[1]) && !Double.isNaN(head[2])) {
-            channel.setLocation(api.createPosition(head[0], head[1], head[2]));
-        }
-        return channel;
+        return selfChannel;
     }
 
     /** What the room and the water do to your own voice, from the settings the other voices use. */
@@ -468,6 +466,7 @@ public class AudioDistancePlugin implements VoicechatPlugin {
 
     /** Starts the timer that plays the echo's tail once the microphone frames stop. Holds {@link #SELF_LOCK}. */
     private static void startOwnTail() {
+        selfTailActive = true;
         if (selfTailTask != null) {
             return;
         }
@@ -491,28 +490,32 @@ public class AudioDistancePlugin implements VoicechatPlugin {
             DistanceConfig c = config();
             VoicechatClientApi api = clientApi;
             synchronized (SELF_LOCK) {
+                if (!selfTailActive || selfVoice == null || !selfVoice.hasTail()) {
+                    endOwnVoice(true);
+                    return;
+                }
                 long now = System.nanoTime();
                 if (now - selfNextFrameNanos < SELF_TAIL_GRACE_NANOS) {
                     return; // the microphone is still sending
                 }
-                if (api == null || !hearingSelf(c)) {
-                    endOwnVoice();
+                if (api == null || !hearingSelf()) {
+                    endOwnVoice(true);
                     return;
                 }
-                ClientLocationalAudioChannel channel = ownChannel(api);
-                if (channel == null || !SELF_VOICE.hasTail()) {
-                    endOwnVoice();
+                ClientStaticAudioChannel channel = ownChannel(api);
+                if (channel == null) {
+                    endOwnVoice(false);
                     return;
                 }
-                short[] heard = SELF_VOICE.tail(ownSurroundings(c));
+                short[] heard = selfVoice.tail(ownSurroundings(c));
                 // Keep to the frame rate; after a stall carry on from now instead of racing to catch up
                 selfNextFrameNanos = now - selfNextFrameNanos > 5 * SelfVoice.FRAME_NANOS
                         ? now + SelfVoice.FRAME_NANOS : selfNextFrameNanos + SelfVoice.FRAME_NANOS;
                 if (heard != null) {
                     channel.play(heard);
                 }
-                if (!SELF_VOICE.hasTail()) {
-                    endOwnVoice();
+                if (!selfVoice.hasTail()) {
+                    endOwnVoice(true);
                 }
             }
         } catch (Throwable t) {
@@ -520,31 +523,21 @@ public class AudioDistancePlugin implements VoicechatPlugin {
         }
     }
 
-    /** Stops the tail timer and forgets the echo. Holds {@link #SELF_LOCK}. */
-    private static void endOwnVoice() {
+    /** Stops the tail timer, forgets the echo, and optionally flushes Simple Voice Chat's channel. Holds {@link #SELF_LOCK}. */
+    private static void endOwnVoice(boolean flush) {
         if (selfTailTask != null) {
             selfTailTask.cancel(false);
             selfTailTask = null;
         }
-        SELF_VOICE.reset();
-    }
-
-    /**
-     * Puts your own voice inside your head: relative to the listener, in the middle, standing still, and
-     * not turned down by distance (the channel sits where you stand, about a block from your ears).
-     */
-    private static void placeOwnVoice(int source) {
-        try {
-            AL11.alSourcei(source, AL11.AL_SOURCE_RELATIVE, AL11.AL_TRUE);
-            AL11.alSource3f(source, AL11.AL_POSITION, 0.0F, 0.0F, 0.0F);
-            AL11.alSource3f(source, AL11.AL_VELOCITY, 0.0F, 0.0F, 0.0F);
-            AL11.alSourcef(source, AL11.AL_ROLLOFF_FACTOR, 0.0F);
-            if (overSoundPhysics()) {
-                clearSoundPhysics(source);
+        selfTailActive = false;
+        if (selfVoice != null) {
+            selfVoice.reset();
+        }
+        if (flush && selfChannel != null) {
+            try {
+                selfChannel.play(new short[0]);
+            } catch (Throwable ignored) {
             }
-            AL11.alGetError();
-        } catch (Throwable t) {
-            DistanceConfig.LOGGER.debug("Failed to place your own voice on source {}: {}", source, t.toString());
         }
     }
 
@@ -746,9 +739,6 @@ public class AudioDistancePlugin implements VoicechatPlugin {
      * has set the source's position and before it writes the volume.
      */
     private static void onOpenALSound(OpenALSoundEvent event) {
-        if (SelfVoice.CHANNEL_ID.equals(event.getChannelId())) {
-            return; // your own voice: no distance, walls or facing
-        }
         if (event.getPosition() == null) {
             return; // group / static audio has no distance
         }
@@ -776,10 +766,6 @@ public class AudioDistancePlugin implements VoicechatPlugin {
      * touched; the context-wide distance model is left alone.
      */
     private static void onOpenALSoundPost(OpenALSoundEvent event) {
-        if (SelfVoice.CHANNEL_ID.equals(event.getChannelId())) {
-            placeOwnVoice(event.getSource());
-            return;
-        }
         if (event.getPosition() == null) {
             return;
         }
@@ -969,7 +955,7 @@ public class AudioDistancePlugin implements VoicechatPlugin {
     private static void onEntitySound(ClientReceiveSoundEvent.EntitySound event) {
         captureClientApi(event);
         short[] raw = event.getRawAudio();
-        if (raw == null || raw.length == 0 || event.getId() == null || SelfVoice.CHANNEL_ID.equals(event.getId())) {
+        if (raw == null || raw.length == 0 || event.getId() == null) {
             return;
         }
         CONFIG.ensureLoaded();
@@ -1002,8 +988,7 @@ public class AudioDistancePlugin implements VoicechatPlugin {
     private static void onLocationalSound(ClientReceiveSoundEvent.LocationalSound event) {
         short[] raw = event.getRawAudio();
         Position pos = event.getPosition();
-        if (raw == null || raw.length == 0 || pos == null || event.getId() == null
-                || SelfVoice.CHANNEL_ID.equals(event.getId())) {
+        if (raw == null || raw.length == 0 || pos == null || event.getId() == null) {
             return;
         }
         CONFIG.ensureLoaded();

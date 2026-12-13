@@ -19,8 +19,9 @@ public final class DistanceConfig {
     /** 3: the file is written with a comment for every key; 4: interface section; 5: echo, water, weather; 6: sound around corners;
      * 7: the HUD moves from the top left (under Simple Voice Chat's group list) to the top right;
      * 8: more materials (metal, earth, soft, ice, other); 9: HUD size, background, compact, colorblind colors;
-     * 10: over_sound_physics; 11: Doppler effect; 12: voice direction; 13: quiet voices behind walls; 15: music_physics. */
-    private static final int CONFIG_VERSION = 15;
+     * 10: over_sound_physics; 11: Doppler effect; 12: voice direction; 13: quiet voices behind walls; 15: music_physics;
+     * 16: hear_self, hear_self_volume. */
+    private static final int CONFIG_VERSION = 16;
     private static final String FILE_NAME = "vc-audio-distance.properties";
 
     // -------------------------------------------------------------------------
@@ -512,8 +513,9 @@ public final class DistanceConfig {
     }
 
     /**
-     * Hear your own voice while you talk, with the room's echo on it. A choice of this computer, never
-     * part of a server profile. Off by default: without headphones the speakers feed back into the microphone.
+     * Hear the echo of your own voice from the place you stand in (never the direct voice itself).
+     * A choice of this computer, never part of a server profile. Off by default: without headphones the
+     * speakers feed back into the microphone.
      */
     public boolean isHearSelf() {
         return hearSelf;
@@ -524,7 +526,7 @@ public final class DistanceConfig {
         changed();
     }
 
-    /** How loud you hear yourself, {@link SelfVoice#VOLUME_MIN} - {@link SelfVoice#VOLUME_MAX} (1 = as sent). */
+    /** How loud the echo of your own voice is, {@link SelfVoice#VOLUME_MIN} - {@link SelfVoice#VOLUME_MAX} (default 0.5). */
     public double getHearSelfVolume() {
         return hearSelfVolume;
     }
@@ -993,13 +995,13 @@ public final class DistanceConfig {
                         "Если установлен Sound Physics Remastered, всё равно использовать стены, эхо и воду Voice Physics для голосов;",
                         "его эффекты снимаются с голосов, а звуки мира он обрабатывает как раньше. По умолчанию false (голоса обрабатывает он).")
                 .value("over_sound_physics", overSoundPhysics)
-                .comment("Hear your own voice while you talk, with the echo of the place you stand in. Use headphones: on speakers the",
+                .comment("Hear the echo of your own voice from the place you stand in, never the direct voice itself. Use headphones: on speakers the",
                         "microphone picks the sound up again. Default false.",
-                        "Слышать собственный голос, когда вы говорите, вместе с эхом места, где вы стоите. Нужны наушники: на колонках",
-                        "микрофон снова ловит звук. По умолчанию false.")
+                        "Слышать эхо собственного голоса от окружающего пространства, но не сам голос. Нужны наушники: из колонок",
+                        "звук снова попадает в микрофон. По умолчанию false.")
                 .value("hear_self", hearSelf)
-                .comment("How loud you hear yourself, 0 - 1.5 (1 = as loud as it is sent). Default 0.5.",
-                        "Насколько громко вы слышите себя, 0 - 1.5 (1 = как отправляется). По умолчанию 0.5.")
+                .comment("How loud the echo of your own voice is, 0 - 1.5. Default 0.5.",
+                        "Насколько громко звучит эхо вашего голоса, 0 - 1.5. По умолчанию 0.5.")
                 .value("hear_self_volume", hearSelfVolume)
                 .comment("With the Doppler mod installed, whose Doppler effect voices get: ours, mod (default), both.",
                         "\"ours\" takes the mod's effect off voices (it keeps the world's sounds), \"mod\" turns ours off.",

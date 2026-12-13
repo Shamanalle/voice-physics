@@ -141,6 +141,16 @@ public final class VoiceFilter {
         return engaged;
     }
 
+    /** Forgets the filter state so a reused voice processor starts cleanly. */
+    void reset() {
+        engaged = false;
+        muffle = 0.0;
+        lossDb = 0.0;
+        ic1a = ic2a = ic1b = ic2b = 0.0;
+        displayMuffle = 0.0F;
+        displayLossDb = 0.0F;
+    }
+
     public float getDisplayMuffle() {
         return displayMuffle;
     }

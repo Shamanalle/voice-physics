@@ -83,6 +83,18 @@ public final class Reverb {
      * @return the same array
      */
     public short[] process(short[] pcm, RoomEstimate room, double targetWet, double targetEcho) {
+        return process(pcm, room, targetWet, targetEcho, true);
+    }
+
+    /**
+     * Replaces a frame in place with only the echo (no direct voice), feeding the full input
+     * into the room so loud speech does not distort when dry + wet would exceed 16-bit range.
+     */
+    public short[] processWetOnly(short[] pcm, RoomEstimate room, double targetWet, double targetEcho) {
+        return process(pcm, room, targetWet, targetEcho, false);
+    }
+
+    private short[] process(short[] pcm, RoomEstimate room, double targetWet, double targetEcho, boolean includeDry) {
         if (pcm == null || pcm.length == 0 || room == null) {
             return pcm;
         }
@@ -90,6 +102,9 @@ public final class Reverb {
         targetEcho = room.echoes().isEmpty() ? 0.0 : clamp(targetEcho);
         double decaySeconds = Math.max(MIN_DECAY_SECONDS, Math.min(MAX_DECAY_SECONDS, room.decaySeconds()));
         if (!active && targetWet < SILENT && targetEcho < SILENT) {
+            if (!includeDry) {
+                java.util.Arrays.fill(pcm, (short) 0);
+            }
             return pcm;
         }
         int[] newEarly = samples(room.early().delays());
@@ -184,7 +199,7 @@ public final class Reverb {
             e += echoStep;
             double added = w * (sum + EARLY_GAIN * early) + e * repeats;
             energy += added * added;
-            long y = Math.round(x + added);
+            long y = Math.round((includeDry ? x : 0.0) + added);
             pcm[i] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, y));
             historyPos = historyPos + 1 == HISTORY ? 0 : historyPos + 1;
         }
@@ -200,6 +215,16 @@ public final class Reverb {
 
     public boolean isActive() {
         return active;
+    }
+
+    /** Forgets the current tail while keeping the already-allocated buffers. */
+    void reset() {
+        if (active) {
+            clear();
+            active = false;
+            wet = 0.0;
+            echo = 0.0;
+        }
     }
 
     /** The sample {@code delay} samples before the current one. */

@@ -1050,7 +1050,7 @@ public abstract class SettingsScreen extends com.kasper.vcdistance.compat.BaseSc
         }
         // Hearing yourself: this computer's choice, never locked by the server
         y = heading("effects.section.self", y);
-        addHearSelf(left, y, colW);
+        addHearSelf(left, y, w);
         y += ROW;
 
         statusY = y + 2;

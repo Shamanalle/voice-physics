@@ -31,18 +31,21 @@ public final class SelfVoice {
     private static final double ECHO_SHARE = 0.7;
     /** Above this the sound is rounded off towards the limit instead of cut flat. */
     private static final double KNEE = 24000.0;
-    /** The tail is over after this many silent frames in a row: longer than the longest repeat off a cliff. */
-    private static final int QUIET_FRAMES_TO_END = 65;
+    /** The tail is over after this many silent frames in a row in a normal room (~160 ms). */
+    private static final int QUIET_FRAMES_TO_END = 8;
+    /** With cliff repeats, wait longer (~1.3 s) so distant echoes up to 1.2 s away are never cut off. */
+    private static final int QUIET_FRAMES_ECHO_TO_END = 65;
     /** Whatever happens, the tail ends after this many frames (5.5 s: the longest echo, plus a margin). */
     private static final int MAX_TAIL_FRAMES = 275;
-    /** A frame whose loudness (RMS) is below this is not played. */
+    /** A frame whose loudness (RMS) is below this is considered silent when checking whether a tail has died away. */
     private static final double QUIET_RMS = 1.0;
 
-    private Reverb reverb = new Reverb();
-    private VoiceFilter water = new VoiceFilter();
+    private final Reverb reverb = new Reverb();
+    private final VoiceFilter water = new VoiceFilter();
     /** The gain of the last frame's end (NaN: none yet), so a change glides over one frame. */
     private double gain = Double.NaN;
     private boolean tailing;
+    private boolean tailHasEchoes;
     private int tailFrames;
     private int quietFrames;
 
@@ -100,8 +103,20 @@ public final class SelfVoice {
         if (mic == null || mic.length == 0 || !(volume > 0.0)) {
             return null;
         }
+        if (around == null) {
+            around = Surroundings.NONE;
+        }
+        if (!(around.wet() > 0.0 || around.echo() > 0.0 || reverb.isActive())) {
+            if (tailing || water.isEngaged() || !Double.isNaN(gain)) {
+                reset();
+            }
+            return null;
+        }
         double target = Math.min(VOLUME_MAX, volume) * (whispering ? WHISPER_GAIN : 1.0);
         tailing = true;
+        if (!around.room().echoes().isEmpty()) {
+            tailHasEchoes = true;
+        }
         tailFrames = 0;
         quietFrames = 0;
         return render(mic, target, around);
@@ -117,15 +132,22 @@ public final class SelfVoice {
         if (!tailing) {
             return null;
         }
-        short[] out = render(new short[FRAME], gain, around);
+        if (around == null) {
+            around = Surroundings.NONE;
+        }
+        if (!around.room().echoes().isEmpty()) {
+            tailHasEchoes = true;
+        }
+        short[] out = render(new short[FRAME], Double.isNaN(gain) ? 0.0 : gain, around);
         tailFrames++;
         quietFrames = rms(out) < QUIET_RMS ? quietFrames + 1 : 0;
-        // Without an echo running there is nothing that can still come; with one, wait for the longest repeat
-        if (!reverb.isActive() || quietFrames >= QUIET_FRAMES_TO_END || tailFrames >= MAX_TAIL_FRAMES) {
+        int quietLimit = tailHasEchoes ? QUIET_FRAMES_ECHO_TO_END : QUIET_FRAMES_TO_END;
+        // Without an echo running there is nothing that can still come; with one, keep feeding silent frames across pre-delay or cliff gaps
+        if (!reverb.isActive() || quietFrames >= quietLimit || tailFrames >= MAX_TAIL_FRAMES) {
             reset();
             return null;
         }
-        return quietFrames > 0 ? null : out;
+        return out;
     }
 
     /** {@code true} while {@link #tail} still has something to give. */
@@ -135,10 +157,11 @@ public final class SelfVoice {
 
     /** Forgets everything: the echo, the filters and the gain. */
     public void reset() {
-        reverb = new Reverb();
-        water = new VoiceFilter();
+        reverb.reset();
+        water.reset();
         gain = Double.NaN;
         tailing = false;
+        tailHasEchoes = false;
         tailFrames = 0;
         quietFrames = 0;
     }
@@ -155,12 +178,8 @@ public final class SelfVoice {
         if (around.muffle() > 0.0 || around.lossDb() > 0.0 || water.isEngaged()) {
             water.process(out, around.muffle(), around.lossDb());
         }
-        short[] dry = out.clone();
         if (around.wet() > 0.0 || around.echo() > 0.0 || reverb.isActive()) {
-            reverb.process(out, around.room(), around.wet(), around.echo());
-        }
-        for (int i = 0; i < n; i++) {
-            out[i] = clip(out[i] - dry[i]);
+            reverb.processWetOnly(out, around.room(), around.wet(), around.echo());
         }
         return out;
     }

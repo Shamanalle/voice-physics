@@ -58,8 +58,10 @@ public class SelfVoiceTest {
     @Test
     @DisplayName("In the open you hear nothing: your voice itself is never played")
     void noDirectVoice() {
-        short[] out = settled(new SelfVoice(), tone(1000, 6000), 1.0, false, SelfVoice.Surroundings.NONE);
-        assertEquals(0.0, rms(out));
+        SelfVoice voice = new SelfVoice();
+        short[] out = settled(voice, tone(1000, 6000), 1.0, false, SelfVoice.Surroundings.NONE);
+        assertNull(out);
+        assertFalse(voice.hasTail());
     }
 
     @Test
@@ -146,5 +148,78 @@ public class SelfVoiceTest {
         SelfVoice.Surroundings air = SelfVoice.Surroundings.of(RoomEstimate.forced(12.0), false, true, 1.0, true, 1.0, true);
         short[] mic = tone(6000, 6000);
         assertTrue(rms(settled(new SelfVoice(), mic, 1.0, false, wet)) < rms(settled(new SelfVoice(), mic, 1.0, false, air)) * 0.7);
+    }
+
+    @Test
+    @DisplayName("Loud speech renders wet-only without dry clipping subtraction artifacts")
+    void loudSpeechHasNoDryClipping() {
+        RoomEstimate room = RoomEstimate.forced(1.0);
+        SelfVoice.Surroundings around = SelfVoice.Surroundings.of(room, false, true, 1.0, true, 1.0, true);
+        short[] mic = tone(440, 26000);
+        short[] echoOnly = new SelfVoice().process(mic, SelfVoice.VOLUME_MAX, false, around);
+        assertNotNull(echoOnly);
+
+        short[] expected = new short[SelfVoice.FRAME];
+        double gain = SelfVoice.VOLUME_MAX;
+        double roomMax = Short.MAX_VALUE - 24000.0;
+        for (int i = 0; i < SelfVoice.FRAME; i++) {
+            double v = mic[i] * gain;
+            double a = Math.abs(v);
+            if (a > 24000.0) {
+                v = Math.copySign(24000.0 + roomMax * Math.tanh((a - 24000.0) / roomMax), v);
+            }
+            expected[i] = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(v)));
+        }
+        new Reverb().processWetOnly(expected, room, around.wet(), around.echo());
+        assertArrayEquals(expected, echoOnly);
+    }
+
+    @Test
+    @DisplayName("Canyon echoes stream silent frames continuously through the gap before the cliff repeat")
+    void canyonEchoStreamsContinuouslyThroughGap() {
+        RoomEstimate cliff = new RoomEstimate(RoomEstimate.Kind.CANYON, 0.2, 25.0,
+                Reverb.MIN_DECAY_SECONDS, 0.0, 0.35, 0.0,
+                RoomEstimate.Taps.NONE, new RoomEstimate.Taps(new double[]{0.25}, new double[]{0.6}));
+        SelfVoice.Surroundings around = SelfVoice.Surroundings.of(cliff, false, true, 1.0, true, 1.0, true);
+        assertEquals(0.0, around.wet());
+        assertTrue(around.echo() > 0.0);
+
+        SelfVoice voice = new SelfVoice();
+        assertNotNull(voice.process(tone(440, 10000, 0), 1.0, false, around));
+        assertNotNull(voice.process(tone(440, 10000, SelfVoice.FRAME), 1.0, false, around));
+
+        double maxRepeatRms = 0.0;
+        int frames = 0;
+        while (voice.hasTail()) {
+            short[] frame = voice.tail(around);
+            if (frame == null) {
+                assertFalse(voice.hasTail());
+                break;
+            }
+            frames++;
+            maxRepeatRms = Math.max(maxRepeatRms, rms(frame));
+            assertTrue(frames < 200, "canyon tail did not finish in time");
+        }
+        assertTrue(frames >= 12, "gap before 0.25 s cliff repeat must stream continuously: " + frames);
+        assertTrue(maxRepeatRms > 50.0, "cliff repeat was lost: rms=" + maxRepeatRms);
+    }
+
+    @Test
+    @DisplayName("Normal room without cliff echoes ends its tail promptly after falling silent")
+    void normalRoomEndsPromptlyAfterSilence() {
+        RoomEstimate tiny = new RoomEstimate(RoomEstimate.Kind.SMALL, 0.9, 2.0,
+                Reverb.MIN_DECAY_SECONDS, 0.2, 0.5, 0.0,
+                RoomEstimate.Taps.NONE, RoomEstimate.Taps.NONE);
+        SelfVoice.Surroundings around = SelfVoice.Surroundings.of(tiny, false, true, 1.0, true, 1.0, true);
+        SelfVoice voice = new SelfVoice();
+        assertNotNull(voice.process(tone(440, 10000), 1.0, false, around));
+        int frames = 0;
+        while (voice.hasTail()) {
+            short[] frame = voice.tail(around);
+            if (frame != null) {
+                frames++;
+            }
+        }
+        assertTrue(frames < 35, "expected quick decay without cliff wait, got " + frames + " frames");
     }
 }

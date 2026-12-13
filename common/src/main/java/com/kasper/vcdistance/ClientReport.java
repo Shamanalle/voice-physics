@@ -43,6 +43,7 @@ public final class ClientReport {
                 AdminCommands.fmt(range * link.whisperShare())));
         Preset preset = own.getChosenPreset();
         out.add("Own: preset " + (preset == null ? "custom" : preset.getId()) + ", " + describe(own)
+                + (own.isHearSelf() ? ", hear self " + AdminCommands.pct(own.getHearSelfVolume()) : "")
                 + ", HUD " + own.getHudMode().getId() + (own.isHudCompact() ? " compact" : "")
                 + (own.isHudContrast() ? " contrast" : "") + (own.isHudMarkers() ? " marks" : "")
                 + String.format(Locale.ROOT, " x%.2f", own.getHudScale()));

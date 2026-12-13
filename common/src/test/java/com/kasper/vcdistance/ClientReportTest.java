@@ -30,6 +30,12 @@ public class ClientReportTest {
         assertTrue(text.contains("Server: no Voice Physics on the server"), text);
         assertTrue(text.contains("Range: voice 48"), text);
         assertTrue(text.contains("Own: preset "), text);
+        assertFalse(text.contains("hear self"), text);
+        own.setHearSelf(true);
+        own.setHearSelfVolume(0.75);
+        assertTrue(String.join("\n", ClientReport.lines("1.21.4", own, new ServerLink(), 48.0))
+                .contains("hear self 75%"));
+        own.setHearSelf(false);
         assertTrue(text.contains("Problems: none since the start"), text);
         assertFalse(text.contains("In effect (server)"), "nothing enforced without a server");
         assertTrue(lines.get(lines.size() - 1).startsWith("Made "), text);
