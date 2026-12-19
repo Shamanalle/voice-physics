@@ -16,6 +16,7 @@ def fabricBands = [
         [id: 'mc1_20_6', project: ':fabric-1.20.6', target: 'mc1.20.5-1.20.6', java: 65],
         [id: 'mc1_21', project: ':fabric-1.21', target: 'mc1.21.x', java: 65],
         [id: 'mc26', project: ':fabric-26', target: 'mc26.x', java: 69],
+        [id: 'mc26_4', project: ':fabric-26.4', target: 'mc26.4.x', java: 69],
 ]
 def fabricUniversalName = "voice-physics-fabric-${project.mod_version}+mc1.16.5-26.x.jar"
 
@@ -40,6 +41,7 @@ def forgeBands = [
         [id: 'forge_1_21_10', project: ':forge-1.21.10', loader: 'forge', java: 65],
         [id: 'forge_1_21_11', project: ':forge-1.21.11', loader: 'forge', java: 65],
         [id: 'forge_26', project: ':forge-26', loader: 'forge', java: 65],
+        [id: 'forge_26_4', project: ':forge-26.4', loader: 'forge', java: 65],
         // NeoForge 1.20.2 - 1.20.4 still read META-INF/mods.toml, like Forge
         [id: 'neoforge_1_20_2', legacy: 'versions/neoforge/1.20.2', loader: 'neoforge', toml: 'META-INF/mods.toml', java: 61],
         [id: 'neoforge_1_20_4', legacy: 'versions/neoforge/1.20.4', loader: 'neoforge', toml: 'META-INF/mods.toml', java: 61],
@@ -50,6 +52,7 @@ def forgeBands = [
         [id: 'neoforge_1_21_10', project: ':neoforge-1.21.10', loader: 'neoforge', java: 65],
         [id: 'neoforge_1_21_11', project: ':neoforge-1.21.11', loader: 'neoforge', java: 65],
         [id: 'neoforge_26', project: ':neoforge-26', loader: 'neoforge', java: 65],
+        [id: 'neoforge_26_4', project: ':neoforge-26.4', loader: 'neoforge', java: 65],
 ].each { band ->
     band.toml = band.toml ?: (band.loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
 }

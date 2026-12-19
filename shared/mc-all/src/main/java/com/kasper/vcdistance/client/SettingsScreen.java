@@ -355,7 +355,7 @@ public abstract class SettingsScreen extends com.kasper.vcdistance.compat.BaseSc
             int y = scrolledY.get(i) - scroll;
             Mc.setY(widget, y);
             // A widget cut by the edge of the band is hidden until it scrolls fully into view
-            widget.visible = y >= viewTop && y + widget.getHeight() <= viewBottom;
+            Mc.setVisible(widget, y >= viewTop && y + widget.getHeight() <= viewBottom);
         }
     }
 
@@ -1926,7 +1926,7 @@ public abstract class SettingsScreen extends com.kasper.vcdistance.compat.BaseSc
         }
         for (int i = 0; i < presetButtons.size(); i++) {
             Button b = presetButtons.get(i);
-            if (b.visible && presetOrder.get(i).matches(shown(), AudioDistancePlugin.getServerMaxDistance())) {
+            if (Mc.visible(b) && presetOrder.get(i).matches(shown(), AudioDistancePlugin.getServerMaxDistance())) {
                 mark(c, b);
             }
         }
@@ -1946,13 +1946,13 @@ public abstract class SettingsScreen extends com.kasper.vcdistance.compat.BaseSc
         paintHeadings(band);
         paintNotes(band);
         for (Button b : chosenButtons) {
-            if (b.visible) {
+            if (Mc.visible(b)) {
                 mark(c, b);
             }
         }
         // A square switch has no room for the padlock; the slider beside it shows one
         for (AbstractWidget widget : lockedWidgets) {
-            if (widget.visible && widget.getWidth() > 24) {
+            if (Mc.visible(widget) && widget.getWidth() > 24) {
                 lockIcon(c, Mc.x(widget) + widget.getWidth() - 11, Mc.y(widget) + (widget.getHeight() - 8) / 2);
             }
         }

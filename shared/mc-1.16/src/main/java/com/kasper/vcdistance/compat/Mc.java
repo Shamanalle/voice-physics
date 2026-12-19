@@ -125,4 +125,12 @@ public final class Mc {
     public static String biomeId(Level level, net.minecraft.core.BlockPos pos) {
         return String.valueOf(level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getKey(level.getBiome(pos)));
     }
+
+    public static boolean visible(AbstractWidget widget) {
+        return widget.visible;
+    }
+
+    public static void setVisible(AbstractWidget widget, boolean visible) {
+        widget.visible = visible;
+    }
 }

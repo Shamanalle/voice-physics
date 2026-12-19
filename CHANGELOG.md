@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 *Все заметные изменения проекта описываются в этом файле. Каждая версия описана сначала на английском, затем на русском.*
 
+## [2.13.1] - 2026-12-19
+
+### English
+
+#### Added
+- **Minecraft 26.4 and 26.4.1 support.** Works across Fabric, Quilt, Forge, NeoForge and Paper / Purpur / Spigot.
+
+### Русский
+
+#### Добавлено
+- **Поддержка Minecraft 26.4 и 26.4.1.** Работает на Fabric, Quilt, Forge, NeoForge и Paper / Purpur / Spigot.
+
 ## [2.13.0] - 2026-12-13
 
 ### English

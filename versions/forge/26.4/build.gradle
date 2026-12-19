@@ -1,0 +1,98 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '[7.0.17,8)'
+    id 'java'
+}
+
+// The Forge band of Minecraft 26.4+: compiles the shared 26.4+ client/server sources (overriding
+// versions/fabric/26 and shared/mc-all) against Forge, with Forge hooks from versions/forge/26 and
+// shared/forge. Minecraft 26.x is not obfuscated, so nothing is remapped. Its jar is an input of
+// the universal Forge / NeoForge jar (see the root build.gradle), not a release file itself.
+
+version = "${project.mod_version}+mc26.4.x"
+
+base {
+    archivesName = "voice-physics-forge"
+}
+
+// The build against the oldest Forge 26.4.x (.github/workflows/build.yml) passes -PloaderOverride.forge-26.4=<version>
+def forge = project.findProperty("loaderOverride.${project.name}") ?: project.forge264_version
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+    maven {
+        name = "henkelmax.public"
+        url = 'https://maven.maxhenkel.de/repository/public'
+    }
+}
+
+def ownRoot = file('src/main/java')
+def sharedForge = file("${rootDir}/shared/forge/src/main/java")
+def sharedRoots = [
+        "${rootDir}/versions/forge/26/src/main/java",
+        "${rootDir}/versions/fabric/26.4/src/main/java",
+        "${rootDir}/versions/fabric/26/src/main/java",
+        "${rootDir}/shared/mc-all/src/main/java",
+].collect { new File(it) }
+def fabricOnly = [
+        'com/kasper/vcdistance/AudioDistanceClient.java',
+        'com/kasper/vcdistance/AudioDistanceMod.java',
+        'com/kasper/vcdistance/ModClientNetworking.java',
+        'com/kasper/vcdistance/ModNetworking.java',
+        'com/kasper/vcdistance/ModMenuIntegration.java',
+        'com/kasper/vcdistance/client/HudHook.java',
+]
+
+sourceSets {
+    main {
+        java {
+            sharedRoots.each { srcDir it }
+            srcDir sharedForge
+            // From shared/forge only the networking: 26.x has its own permission, language and screen adapters
+            exclude { FileTreeElement e ->
+                if (e.directory) {
+                    return false
+                }
+                if (e.file.path.startsWith(sharedForge.path + File.separator)) {
+                    return !e.relativePath.pathString.startsWith('com/kasper/vcdistance/forge/')
+                }
+                def path = e.relativePath.pathString
+                def index = sharedRoots.findIndexOf { e.file.path.startsWith(it.path + File.separator) }
+                if (index < 0) {
+                    return false
+                }
+                def before = [ownRoot] + sharedRoots.take(index)
+                fabricOnly.contains(path) || before.any { new File(it, path).exists() }
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${forge}")
+    implementation project(':common')
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
+}
+
+// Java 21 bytecode, though 26.x runs on Java 25: these classes go into the universal Forge / NeoForge jar,
+// and the oldest Forge and NeoForge it supports read every class of the jar with an ASM that stops at Java 21
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    // The loader and Minecraft are published for Java 25 only; compiling against them for 21 is fine
+    disableAutoTargetJvm()
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("META-INF/*.toml") {
+        expand "version": project.version
+    }
+}

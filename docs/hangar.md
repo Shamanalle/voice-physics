@@ -1,4 +1,4 @@
-A server plugin for [Simple Voice Chat](https://hangar.papermc.io/henkelmax/SimpleVoiceChat) on **Paper, Purpur, Folia and Spigot** (Minecraft 1.16.5 – 26.3) that makes proximity voice chat realistic: **voices are muffled behind walls for every player, sound zones change how far a voice carries, and game rules decide who hears whom.**
+A server plugin for [Simple Voice Chat](https://hangar.papermc.io/henkelmax/SimpleVoiceChat) on **Paper, Purpur, Folia and Spigot** (Minecraft 1.16.5 – 26.4.1) that makes proximity voice chat realistic: **voices are muffled behind walls for every player, sound zones change how far a voice carries, and game rules decide who hears whom.**
 
 Players **need nothing beyond Simple Voice Chat** — server-side wall occlusion, zones and game rules work for vanilla-with-SVC clients out of the box. Players who also install the [Voice Physics client mod](https://www.curseforge.com/projects/1712556) get custom fade curves, presets, doorway corners, cave echo, a HUD and a voice radar.
 
@@ -28,7 +28,7 @@ Players **need nothing beyond Simple Voice Chat** — server-side wall occlusion
 1. Put `voice-physics-bukkit-*.jar` into `plugins/` alongside [Simple Voice Chat](https://hangar.papermc.io/henkelmax/SimpleVoiceChat).
 2. Restart the server. Settings live in `plugins/VoicePhysics/vc-audio-distance-server.properties` and can all be changed live with `/vcd`.
 
-- **Platforms:** Paper, Purpur, **Folia** (`folia-supported: true`), Spigot, Bukkit — one jar for **Minecraft 1.16.5 – 26.3** (Java 8+ on 1.16.5, Java 17+ on 1.18+).
+- **Platforms:** Paper, Purpur, **Folia** (`folia-supported: true`), Spigot, Bukkit — one jar for **Minecraft 1.16.5 – 26.4.1** (Java 8+ on 1.16.5, Java 17+ on 1.18+).
 - **Permissions:** `vcd.status`, `vcd.settings`, `vcd.zone`, `vcd.debug`, `vcd.mute`, `vcd.speaker`, `vcd.admin` (operators have all by default); `vcd.voice` (default `true`) for `/voice`.
 - **Statistics:** sends anonymous server counts to [bStats](https://bstats.org) (no player names, IPs, chat or voice). Set `metrics=false` in `plugins/VoicePhysics/vc-audio-distance-server.properties` to disable.
 
@@ -39,7 +39,7 @@ Players **need nothing beyond Simple Voice Chat** — server-side wall occlusion
 <details>
 <summary><b>🇷🇺 Русский</b></summary>
 
-Серверный плагин для [Simple Voice Chat](https://hangar.papermc.io/henkelmax/SimpleVoiceChat) на **Paper, Purpur, Folia и Spigot** (Minecraft 1.16.5 – 26.3): **голоса глохнут за стенами у каждого игрока без клиентских модов, звуковые зоны меняют дальность и акустику, а правила игры решают, кто кого слышит.**
+Серверный плагин для [Simple Voice Chat](https://hangar.papermc.io/henkelmax/SimpleVoiceChat) на **Paper, Purpur, Folia и Spigot** (Minecraft 1.16.5 – 26.4.1): **голоса глохнут за стенами у каждого игрока без клиентских модов, звуковые зоны меняют дальность и акустику, а правила игры решают, кто кого слышит.**
 
 Игрокам **достаточно одного Simple Voice Chat**. А тем, кто поставит и клиентский мод Voice Physics, добавятся кривые затухания, пресеты, обход углов через проёмы, пещерное эхо, HUD и голосовой радар.
 

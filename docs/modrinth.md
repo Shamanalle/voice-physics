@@ -56,10 +56,10 @@ Players **without the addon** also hear voices muffled through walls.
 
 | You play on | Minecraft | File |
 |---|---|---|
-| Fabric, Quilt | 1.16.5 – 26.3 | `voice-physics-fabric-…`, needs [Fabric API](https://modrinth.com/mod/fabric-api) |
-| Forge | 1.16.5 – 26.3 | `voice-physics-forge-neoforge-…` |
-| NeoForge | 1.20.1 – 26.3 | `voice-physics-forge-neoforge-…`, the same file |
-| Paper, Purpur, Folia, Spigot | 1.16.5 – 26.3 | `voice-physics-bukkit-…`, server only |
+| Fabric, Quilt | 1.16.5 – 26.4.1 | `voice-physics-fabric-…`, needs [Fabric API](https://modrinth.com/mod/fabric-api) |
+| Forge | 1.16.5 – 26.4.1 | `voice-physics-forge-neoforge-…` |
+| NeoForge | 1.20.1 – 26.4.1 | `voice-physics-forge-neoforge-…`, the same file |
+| Paper, Purpur, Folia, Spigot | 1.16.5 – 26.4.1 | `voice-physics-bukkit-…`, server only |
 
 Before 1.20 the mod is made for 1.16.5, 1.17.1, 1.18.2, 1.19.2 and 1.19.4. Forge itself has no 1.20.5 and 1.21.2.
 
@@ -128,10 +128,10 @@ Before 1.20 the mod is made for 1.16.5, 1.17.1, 1.18.2, 1.19.2 and 1.19.4. Forge
 
 | Вы играете на | Minecraft | Файл |
 |---|---|---|
-| Fabric, Quilt | 1.16.5 – 26.3 | `voice-physics-fabric-…`, нужен [Fabric API](https://modrinth.com/mod/fabric-api) |
-| Forge | 1.16.5 – 26.3 | `voice-physics-forge-neoforge-…` |
-| NeoForge | 1.20.1 – 26.3 | `voice-physics-forge-neoforge-…`, тот же файл |
-| Paper, Purpur, Folia, Spigot | 1.16.5 – 26.3 | `voice-physics-bukkit-…`, только сервер |
+| Fabric, Quilt | 1.16.5 – 26.4.1 | `voice-physics-fabric-…`, нужен [Fabric API](https://modrinth.com/mod/fabric-api) |
+| Forge | 1.16.5 – 26.4.1 | `voice-physics-forge-neoforge-…` |
+| NeoForge | 1.20.1 – 26.4.1 | `voice-physics-forge-neoforge-…`, тот же файл |
+| Paper, Purpur, Folia, Spigot | 1.16.5 – 26.4.1 | `voice-physics-bukkit-…`, только сервер |
 
 До 1.20 мод сделан для 1.16.5, 1.17.1, 1.18.2, 1.19.2 и 1.19.4. У самого Forge нет 1.20.5 и 1.21.2.
 

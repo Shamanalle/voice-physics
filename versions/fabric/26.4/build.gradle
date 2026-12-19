@@ -1,0 +1,132 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+    id 'java'
+}
+
+// Its jar carries the classes of ':common', so that module is configured first (configure-on-demand)
+evaluationDependsOn(':common')
+
+// Minecraft 26.4+ (unobfuscated, no remapping)
+def target = "mc26.4.x"
+version = "${project.mod_version}+${target}"
+
+base {
+    archivesName = "voice-physics-fabric"
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = "henkelmax.public"
+        url = 'https://maven.maxhenkel.de/repository/public'
+    }
+    maven {
+        name = "TerraformersMC"
+        url = 'https://maven.terraformersmc.com/releases'
+    }
+}
+
+def ownRoot = file('src/main/java')
+def sharedRoots = [
+        "${rootDir}/versions/fabric/26/src/main/java",
+        "${rootDir}/shared/mc-all/src/main/java",
+].collect { new File(it) }
+
+sourceSets {
+    main {
+        java {
+            sharedRoots.each { srcDir it }
+            exclude { FileTreeElement e ->
+                if (e.directory) {
+                    return false
+                }
+                def path = e.relativePath.pathString
+                def index = sharedRoots.findIndexOf { e.file.path.startsWith(it.path + File.separator) }
+                if (index < 0) {
+                    return false
+                }
+                def before = [ownRoot] + sharedRoots.take(index)
+                before.any { new File(it, path).exists() }
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation project(':common')
+
+    minecraft "com.mojang:minecraft:${project.mc264_minecraft}"
+    implementation "net.fabricmc:fabric-loader:${project.mc264_fabric_loader}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.mc264_fabric_api}"
+
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
+    compileOnly "com.terraformersmc:modmenu:${project.mc264_modmenu}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+processResources {
+    inputs.property "version", project.version
+
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+jar {
+    from project(':common').sourceSets.main.output
+}
+
+// The classpath the mod compiles against, one entry per line. The 26.x compatibility check
+// (.github/workflows/compat-26.yml) compares the jar against this list for each Minecraft version.
+tasks.register('writeCompileClasspath') {
+    def out = layout.buildDirectory.file('compile-classpath.txt')
+    def files = sourceSets.main.compileClasspath
+    outputs.file out
+    outputs.upToDateWhen { false }
+    doLast {
+        out.get().asFile.text = files.files.join('\n') + '\n'
+    }
+}
+
+// In-game test (Fabric client gametest, run by .github/workflows/ingame.yml): opens the settings screen
+// in a real client on every tab and takes screenshots. The test client needs Simple Voice Chat: CI puts
+// its jar at build/gametest-mods/voicechat.jar (Loom empties the run folder before every test run).
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'vc-audio-distance-gametest'
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
+sourceSets {
+    gametest {
+        java {
+            srcDir "${rootDir}/shared/gametest/src/java"
+            srcDir "${rootDir}/versions/fabric/26/src/gametest/java"
+        }
+        // The addon's texts: in the dev client ':common' is a plain library, so its assets are not loaded
+        resources {
+            srcDir "${rootDir}/common/src/main/resources"
+            include "assets/**", "fabric.mod.json"
+        }
+    }
+}
+
+def gametestVoicechat = file("${projectDir}/build/gametest-mods/voicechat.jar")
+if (gametestVoicechat.exists()) {
+    dependencies {
+        runtimeOnly files(gametestVoicechat)
+    }
+}

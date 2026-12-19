@@ -19,17 +19,17 @@ const headings = {
   // The plugin's page (docs/curseforge-plugin.html)
   "plugin-hear": { title: "What players hear", text: "For everyone on the server, with only Simple Voice Chat installed.", accent: "#3fd0e6" },
   "plugin-admin": { title: "Tools for admins", text: "Zones, rules and commands, all changed in game with /vcd.", accent: "#f2c46d" },
-  "plugin-install": { title: "Install", text: "One file for Paper, Purpur, Folia and Spigot 1.16.5 – 26.3.", accent: "#a98bff" },
+  "plugin-install": { title: "Install", text: "One file for Paper, Purpur, Folia and Spigot 1.16.5 – 26.4.1.", accent: "#a98bff" },
 };
 const facts = [
   "Install on|client, server or both",
   "Loaders|Fabric · Quilt · Forge · NeoForge · Paper",
-  "Minecraft|1.16.5 – 26.3",
+  "Minecraft|1.16.5 – 26.4.1",
 ];
 const pluginFacts = [
   "Players need|nothing but voice chat",
   "Servers|Paper · Purpur · Folia · Spigot",
-  "Minecraft|1.16.5 – 26.3",
+  "Minecraft|1.16.5 – 26.4.1",
 ];
 // The plugin's cover, in the gallery's size for its CurseForge gallery and as an 840 px copy
 const pluginCover = {
@@ -38,7 +38,7 @@ const pluginCover = {
   text: "Voices are muffled behind walls for every player, sound zones change how far a voice carries, and game rules decide who hears whom.",
   chips: ["Walls for everyone", "Sound zones", "Game rules", "Megaphone", "Water and rain", "Echo", "/voice", "Mute", "PlaceholderAPI", "WorldGuard"],
   shot: "docs/images/ui-server.png",
-  loaders: "<b>Paper · Purpur · Folia · Spigot</b> &nbsp; Minecraft 1.16.5 – 26.3 &nbsp; Players need nothing",
+  loaders: "<b>Paper · Purpur · Folia · Spigot</b> &nbsp; Minecraft 1.16.5 – 26.4.1 &nbsp; Players need nothing",
 };
 const copies = {
   cover: "docs/images/gallery/cover.png",
