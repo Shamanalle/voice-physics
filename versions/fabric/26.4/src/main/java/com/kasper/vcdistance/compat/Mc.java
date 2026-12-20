@@ -60,6 +60,22 @@ public final class Mc {
         widget.setVisible(visible);
     }
 
+    public static com.mojang.brigadier.arguments.ArgumentType<String> wordArgument() {
+        return net.minecraft.commands.arguments.StringArgument.word();
+    }
+
+    public static com.mojang.brigadier.arguments.ArgumentType<String> greedyStringArgument() {
+        return net.minecraft.commands.arguments.StringArgument.greedyString();
+    }
+
+    public static String getString(com.mojang.brigadier.context.CommandContext<?> ctx, String name) {
+        return net.minecraft.commands.arguments.StringArgument.getString(ctx, name);
+    }
+
+    public static <S> com.mojang.brigadier.suggestion.SuggestionProvider<S> suggestWords(String... options) {
+        return new net.minecraft.commands.suggestions.SuggestLiteralString(java.util.List.of(options)).toBrigadier();
+    }
+
     public static void success(CommandSourceStack source, Component text) {
         source.sendSuccess(() -> text, false);
     }

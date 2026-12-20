@@ -1,5 +1,6 @@
 package com.kasper.vcdistance.client;
 
+import com.kasper.vcdistance.compat.Mc;
 import com.kasper.vcdistance.compat.Txt;
 
 import com.kasper.vcdistance.AudioDistancePlugin;
@@ -11,11 +12,8 @@ import com.kasper.vcdistance.Preset;
 import com.kasper.vcdistance.ProfileCode;
 import com.kasper.vcdistance.ServerSettings;
 import com.kasper.vcdistance.server.ChatLink;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -69,35 +67,23 @@ final class ClientCommands {
         }
         root.then(LiteralArgumentBuilder.<S>literal("preset")
                 .executes(c -> presetUsage())
-                .then(RequiredArgumentBuilder.<S, String>argument("name", StringArgumentType.word())
-                        .suggests(words(PRESETS))
-                        .executes(c -> preset(StringArgumentType.getString(c, "name")))));
+                .then(RequiredArgumentBuilder.<S, String>argument("name", Mc.wordArgument())
+                        .suggests(Mc.suggestWords(PRESETS))
+                        .executes(c -> preset(Mc.getString(c, "name")))));
         root.then(LiteralArgumentBuilder.<S>literal("code")
                 .executes(c -> showCode())
-                .then(RequiredArgumentBuilder.<S, String>argument("code", StringArgumentType.greedyString())
-                        .executes(c -> loadCode(StringArgumentType.getString(c, "code")))));
+                .then(RequiredArgumentBuilder.<S, String>argument("code", Mc.greedyStringArgument())
+                        .executes(c -> loadCode(Mc.getString(c, "code")))));
         root.then(LiteralArgumentBuilder.<S>literal("reset")
                 .executes(c -> help())
-                .then(RequiredArgumentBuilder.<S, String>argument("part", StringArgumentType.word())
-                        .suggests(words(RESET))
-                        .executes(c -> reset(StringArgumentType.getString(c, "part")))));
+                .then(RequiredArgumentBuilder.<S, String>argument("part", Mc.wordArgument())
+                        .suggests(Mc.suggestWords(RESET))
+                        .executes(c -> reset(Mc.getString(c, "part")))));
         root.then(LiteralArgumentBuilder.<S>literal("log").executes(c -> openLog()));
         root.then(LiteralArgumentBuilder.<S>literal("status").executes(c -> status()));
         root.then(LiteralArgumentBuilder.<S>literal("report").executes(c -> report()));
         root.then(LiteralArgumentBuilder.<S>literal("help").executes(c -> help()));
         return root;
-    }
-
-    private static <S> SuggestionProvider<S> words(String[] options) {
-        return (CommandContext<S> c, com.mojang.brigadier.suggestion.SuggestionsBuilder b) -> {
-            String typed = b.getRemaining().toLowerCase(Locale.ROOT);
-            for (String o : options) {
-                if (o.startsWith(typed)) {
-                    b.suggest(o);
-                }
-            }
-            return b.buildFuture();
-        };
     }
 
     // -------------------------------------------------------------------------

@@ -102,4 +102,28 @@ public final class Mc {
     public static void setVisible(AbstractWidget widget, boolean visible) {
         widget.visible = visible;
     }
+
+    public static com.mojang.brigadier.arguments.ArgumentType<String> wordArgument() {
+        return com.mojang.brigadier.arguments.StringArgumentType.word();
+    }
+
+    public static com.mojang.brigadier.arguments.ArgumentType<String> greedyStringArgument() {
+        return com.mojang.brigadier.arguments.StringArgumentType.greedyString();
+    }
+
+    public static String getString(com.mojang.brigadier.context.CommandContext<?> ctx, String name) {
+        return com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, name);
+    }
+
+    public static <S> com.mojang.brigadier.suggestion.SuggestionProvider<S> suggestWords(String... options) {
+        return (ctx, builder) -> {
+            String typed = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
+            for (String o : options) {
+                if (o.startsWith(typed)) {
+                    builder.suggest(o);
+                }
+            }
+            return builder.buildFuture();
+        };
+    }
 }
